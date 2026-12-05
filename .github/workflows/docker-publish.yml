@@ -31,6 +31,8 @@ jobs:
 
   build:
     needs: prepare
+    env:
+      IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/kvideo
     strategy:
       fail-fast: false
       matrix:
@@ -62,7 +64,7 @@ jobs:
           context: .
           platforms: ${{ matrix.platform }}
           push: true
-          outputs: type=image,name=kuekhaoyang/kvideo,push-by-digest=true,name-canonical=true,push=true
+          outputs: type=image,name=${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=${{ matrix.artifact }}
           cache-to: type=gha,mode=max,scope=${{ matrix.artifact }}
 
@@ -86,6 +88,8 @@ jobs:
     needs:
       - prepare
       - build
+    env:
+      IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/kvideo
     runs-on: ubuntu-latest
     steps:
       - name: Download digests
@@ -109,13 +113,15 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
+          IMAGE_NAME: ${{ env.IMAGE_NAME }}
         run: |
           docker buildx imagetools create \
-            --tag "kuekhaoyang/kvideo:$VERSION" \
-            --tag "kuekhaoyang/kvideo:latest" \
-            $(printf 'kuekhaoyang/kvideo@sha256:%s ' *)
+            --tag "$IMAGE_NAME:$VERSION" \
+            --tag "$IMAGE_NAME:latest" \
+            $(printf '%s@sha256:%s ' "$IMAGE_NAME" *)
 
       - name: Inspect published image
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
-        run: docker buildx imagetools inspect "kuekhaoyang/kvideo:$VERSION"
+          IMAGE_NAME: ${{ env.IMAGE_NAME }}
+        run: docker buildx imagetools inspect "$IMAGE_NAME:$VERSION"
